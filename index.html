@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ferloom.lol</title>
+<link rel="icon" type="image/x-icon" href="icon.ico">
+
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Glitch&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+<style>
+*{
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: "Space Grotesk", sans-serif;
+  background: #020202;
+  overflow: hidden;
+  color: white;
+  perspective: 1200px;
+}
+
+/* ================= BACKGROUND PARTICLES ================= */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 50px 50px;
+  opacity: 0.7;
+  z-index: 0;
+}
+
+/* ================= VIDEO BACKGROUND ================= */
+video.bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 2s cubic-bezier(0.25, 1, 0.5, 1);
+  z-index: 1;
+}
+video.bg.on { opacity: 0.4; }
+
+.video-overlay {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.85) 100%);
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+body.ready .video-overlay { opacity: 1; }
+
+/* ================= LOADING SCREEN ================= */
+#loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+  z-index: 9999;
+  transition: opacity 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.loader {
+  display: flex;
+  gap: 8px;
+}
+
+.loader div {
+  width: 5px;
+  height: 40px;
+  background: white;
+  animation: load 1s infinite cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  box-shadow: 0 0 15px rgba(255,255,255,0.6);
+  border-radius: 4px;
+}
+
+.loader div:nth-child(2) { animation-delay: 0.15s; }
+.loader div:nth-child(3) { animation-delay: 0.3s; }
+.loader div:nth-child(4) { animation-delay: 0.45s; }
+
+@keyframes load {
+  0%, 100% { transform: scaleY(0.2); opacity: 0.2; filter: blur(1px); }
+  50% { transform: scaleY(1.2); opacity: 1; filter: blur(0px); }
+}
+
+/* ================= ENTER SCREEN ================= */
+#enter {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+  z-index: 9998;
+  opacity: 0;
+  transform: scale(1.05);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+#enter.show {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.enterBox {
+  padding: 35px 70px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.01);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+}
+
+.enterBox:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(255,255,255,0.3);
+  box-shadow: 0 0 40px rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.03);
+}
+
+.enterTitle {
+  font-family: "Rubik Glitch", system-ui;
+  font-size: 22px;
+  letter-spacing: 3px;
+}
+
+/* ================= MAIN WRAPPER (WYŚRODKOWANIE) ================= */
+.wrapper {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+  pointer-events: none;
+}
+
+body.ready .wrapper {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ================= KARTA Z POPRAWIONYM TRANSLATE ================= */
+.card-container {
+  width: 560px;
+  max-width: 92%;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.card {
+  width: 100%;
+  padding: 50px 40px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  text-align: center;
+  box-shadow: 0 40px 80px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.1);
+  
+  /* Początkowy stan animacji wejścia bez psucia pozycji */
+  opacity: 0;
+  transform: translateY(40px) rotateX(10deg);
+  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.card.show {
+  opacity: 1;
+  transform: translateY(0) rotateX(0);
+}
+
+/* ================= WARSTWY PARALLAX 3D ================= */
+.avatar-container {
+  position: relative;
+  width: 125px;
+  height: 125px;
+  margin: 0 auto;
+  transform: translateZ(45px);
+}
+
+.avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 15px 35px rgba(0,0,0,0.35);
+}
+
+h1 {
+  margin-top: 25px;
+  font-size: 40px;
+  font-family: "Rubik Glitch", system-ui;
+  letter-spacing: 4px;
+  text-shadow: 0 0 20px rgba(255,255,255,0.15);
+  transform: translateZ(35px);
+}
+
+#statusText {
+  font-size: 14px;
+  opacity: 0.8;
+  margin-top: 12px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  transform: translateZ(25px);
+}
+
+#activityBar {
+  font-size: 12px;
+  opacity: 0.45;
+  margin-top: 6px;
+  transform: translateZ(20px);
+}
+
+/* ================= SOCIAL LINKS ================= */
+.links {
+  display: flex;
+  flex-wrap: nowrap; /* Zablokowanie zawijania do nowej linii */
+  justify-content: center;
+  gap: 10px; /* Zmniejszony odstęp, żeby 8 ikon zmieściło się obok siebie */
+  margin-top: 35px;
+  transform: translateZ(30px);
+  width: 100%;
+  overflow-x: auto; /* W razie ekstremalnie małych ekranów doda bezpieczny scroll zamiast psuć układ */
+  scrollbar-width: none; /* Ukrycie scrollbara dla Firefox */
+}
+.links::-webkit-scrollbar { display: none; } /* Ukrycie scrollbara dla Chrome/Safari */
+
+.icon {
+  width: 46px; /* Zmniejszone z 54px, by idealnie pasowało do jednej linii */
+  height: 46px;
+  flex-shrink: 0; /* Blokada zmniejszania (zniekształcania) ikon */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  font-size: 18px; /* Dopasowany rozmiar czcionki ikony */
+  color: #d8d8d8;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+}
+
+.icon:hover {
+  transform: translateY(-6px) scale(1.12);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.icon-yt:hover { color: #ff0000; border-color: rgba(255,0,0,0.5); box-shadow: 0 8px 25px rgba(255,0,0,0.3); }
+.icon-dc:hover { color: #5865F2; border-color: rgba(88,101,242,0.5); box-shadow: 0 8px 25px rgba(88,101,242,0.3); }
+.icon-gh:hover { color: #ffffff; border-color: rgba(255,255,255,0.5); box-shadow: 0 8px 25px rgba(255,255,255,0.3); }
+.icon-ig:hover { color: #f77737; border-color: rgba(247,119,55,0.5); box-shadow: 0 8px 25px rgba(247,119,55,0.3); }
+.icon-tt:hover { color: #00f2fe; border-color: rgba(0,242,254,0.5); box-shadow: 0 8px 25px rgba(0,242,254,0.3); }
+.icon-sp:hover { color: #1DB954; border-color: rgba(29,185,84,0.5); box-shadow: 0 8px 25px rgba(29,185,84,0.3); }
+.icon-rd:hover { color: #FF4500; border-color: rgba(255,69,0,0.5); box-shadow: 0 8px 25px rgba(255,69,0,0.3); }
+.icon-st:hover { color: #66c0f4; border-color: rgba(102,192,244,0.5); box-shadow: 0 8px 25px rgba(102,192,244,0.3); }
+
+/* ================= CRYPTO BAR ================= */
+.crypto-bar {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%) translateY(40px);
+  display: flex;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.01);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  opacity: 0;
+  transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1), opacity 1s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 10;
+}
+
+body.ready .crypto-bar.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.coin {
+  padding: 6px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.coin:hover {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-2px);
+  color: #fff;
+}
+
+/* ================= AUDIO TOGGLE ================= */
+#audioToggle {
+  position: fixed;
+  top: 25px;
+  right: 25px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  z-index: 100;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+body.ready #audioToggle.show {
+  opacity: 0.6;
+  transform: scale(1);
+}
+#audioToggle:hover {
+  opacity: 1;
+  transform: scale(1.05);
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.2);
+}
+
+/* ================= NOTIFICATION ================= */
+#notify {
+  position: fixed;
+  bottom: 95px;
+  left: 50%;
+  transform: translateX(-50%) translateY(15px);
+  padding: 12px 26px;
+  border-radius: 14px;
+  background: rgba(3, 3, 3, 0.93);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 45px rgba(0,0,0,0.6);
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 100;
+}
+
+#notify.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+</style>
+</head>
+
+<body>
+
+<button id="audioToggle" title="Wycisz/Włącz dźwięk"><i class="fa-solid fa-volume-high"></i></button>
+
+<div id="loading">
+  <div class="loader">
+    <div></div><div></div><div></div><div></div>
+  </div>
+</div>
+
+<div class="video-overlay"></div>
+<video class="bg" id="video" loop muted playsinline>
+  <source src="video.mp4" type="video/mp4">
+</video>
+<audio id="audio" src="audio.mp3" loop></audio>
+
+<div id="enter">
+  <div class="enterBox">
+    <div class="enterTitle">hey sweety</div>
+  </div>
+</div>
+
+<div class="wrapper">
+  <div class="card-container">
+    <div class="card" id="card">
+
+      <div class="avatar-container">
+        <img class="avatar" src="profile.png" alt="Avatar"/>
+      </div>
+      
+      <h1>ferloom</h1>
+
+      <div id="statusText">loading...</div>
+      <div id="activityBar"></div>
+
+      <div class="links">
+        <div class="icon icon-yt" onclick="openL('https://youtube.com')" title="YouTube"><i class="fa-brands fa-youtube"></i></div>
+        <div class="icon icon-dc" onclick="openL('https://discord.com')" title="Discord"><i class="fa-brands fa-discord"></i></div>
+        <div class="icon icon-gh" onclick="openL('https://github.com')" title="GitHub"><i class="fa-brands fa-github"></i></div>
+        <div class="icon icon-ig" onclick="openL('https://instagram.com')" title="Instagram"><i class="fa-brands fa-instagram"></i></div>
+        <div class="icon icon-tt" onclick="openL('https://tiktok.com')" title="TikTok"><i class="fa-brands fa-tiktok"></i></div>
+        <div class="icon icon-sp" onclick="openL('https://open.spotify.com')" title="Spotify"><i class="fa-brands fa-spotify"></i></div>
+        <div class="icon icon-rd" onclick="openL('https://reddit.com')" title="Reddit"><i class="fa-brands fa-reddit"></i></div>
+        <div class="icon icon-st" onclick="openL('https://store.steampowered.com')" title="Steam"><i class="fa-brands fa-steam"></i></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="crypto-bar" id="cryptoBar">
+  <div class="coin" onclick="copy('BTC_ADDR')">BTC</div>
+  <div class="coin" onclick="copy('ETH_ADDR')">ETH</div>
+  <div class="coin" onclick="copy('LTC_ADDR')">LTC</div>
+</div>
+
+<div id="notify"></div>
+
+<script>
+const enter = document.getElementById("enter");
+const video = document.getElementById("video");
+const audio = document.getElementById("audio");
+const card = document.getElementById("card");
+const cryptoBar = document.getElementById("cryptoBar");
+const notifyBox = document.getElementById("notify");
+const loadingScreen = document.getElementById("loading");
+const audioToggle = document.getElementById("audioToggle");
+
+let isMuted = false;
+
+/* LOADING FLOW */
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    loadingScreen.style.opacity = "0";
+    setTimeout(() => {
+      loadingScreen.remove();
+      document.body.classList.add("ready");
+      enter.classList.add("show");
+    }, 800);
+  }, 600);
+});
+
+/* ENTER CLICK */
+enter.onclick = () => {
+  video.play().catch(e => console.log(e));
+  audio.play().catch(e => console.log(e));
+
+  enter.style.opacity = "0";
+  enter.style.transform = "scale(0.96) translateZ(-20px)";
+  
+  setTimeout(() => {
+    enter.remove();
+    card.classList.add("show");
+    cryptoBar.classList.add("show");
+    audioToggle.classList.add("show");
+    video.classList.add("on");
+    notify("welcome");
+  }, 500);
+};
+
+audioToggle.onclick = () => {
+  isMuted = !isMuted;
+  audio.muted = isMuted;
+  audioToggle.innerHTML = isMuted ? '<i class="fa-solid fa-volume-xmark"></i>' : '<i class="fa-solid fa-volume-high"></i>';
+};
+
+function openL(url) { window.open(url, "_blank"); }
+
+function copy(text) {
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); notify("copied ✔"); } catch (e) { notify("failed ❌"); }
+    ta.remove();
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => notify("copied ✔")).catch(() => fallback());
+  } else { fallback(); }
+}
+
+let notifyTimeout;
+function notify(t) {
+  clearTimeout(notifyTimeout);
+  notifyBox.textContent = t;
+  notifyBox.classList.add("show");
+  notifyTimeout = setTimeout(() => notifyBox.classList.remove("show"), 1500);
+}
+
+/* API DISCORD */
+async function fetchStatus() {
+  try {
+    const res = await fetch("https://dcapi.ferloom.lol/status");
+    if(!res.ok) throw new Error();
+    const d = await res.json();
+
+    document.getElementById("statusText").textContent = d.status || "offline";
+    const a = d.activities || {};
+    const act = [];
+    if (a.playing) act.push(a.playing);
+    if (a.listening) act.push(a.listening);
+    if (a.watching) act.push(a.watching);
+    if (a.custom) act.push(a.custom);
+
+    document.getElementById("activityBar").textContent = act.join(" | ") || "idle";
+  } catch (e) {
+    document.getElementById("statusText").textContent = "offline";
+    document.getElementById("activityBar").textContent = "";
+  }
+}
+fetchStatus();
+setInterval(fetchStatus, 4000);
+
+/* ================= POPRAWIONY MATEMATYCZNIE TILT 3D (CENTROWANIE) ================= */
+const wrapper = document.querySelector('.wrapper');
+let targetX = 0, targetY = 0;
+let currentX = 0, currentY = 0;
+
+wrapper.addEventListener('mousemove', (e) => {
+  if (!card.classList.contains('show')) return;
+  
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  
+  targetX = (cx - e.clientX) / 22; 
+  targetY = (cy - e.clientY) / 22; 
+});
+
+wrapper.addEventListener('mouseleave', () => {
+  targetX = 0;
+  targetY = 0;
+});
+
+function render() {
+  currentX += (targetX - currentX) * 0.08; 
+  currentY += (targetY - currentY) * 0.08;
+  
+  // Zastosowanie rotacji bez ruszania pozycji bazowej flexboxa
+  if (card.classList.contains('show')) {
+    card.style.transform = `rotateY(${currentX.toFixed(2)}deg) rotateX(${-currentY.toFixed(2)}deg)`;
+  }
+  
+  requestAnimationFrame(render);
+}
+render();
+</script>
+
+</body>
+</html>
